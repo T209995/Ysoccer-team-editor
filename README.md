@@ -15,7 +15,7 @@ A standalone, zero-install **bilingual (EN / FR)** browser-based team editor for
   - Real goalkeeper `value` scale (`1–49`), with backward compatibility when importing older files using `100000+` values.
   - Full team metadata: `name`, `type` (`CLUB` / `NATIONAL` / `CUSTOM`), `country`, `league`, `city`, `stadium`, `coach` (`name` + `nationality`), and preset `tactics` (`4-4-2`, `4-3-3`, `3-5-2`, `ATTACK`, `DEFEND`, `SWEEP`, etc.).
 - **Visual Kit Editor**:
-  - 3 editable kits (*Home*, *Away*, *Third*) with 14 verified YSoccer styles (`PLAIN`, `VERTICAL`, `HORIZONTAL`, `VERTICAL_HALF`, `DIAGONAL`, `CROSS`, `BIG_V`, `STRIP`, `TWO_STRIPES`, `DOUBLE_STRIPE`, `LARGE_STRIPS`, `LINE`, `SLEEVES`, `SPICE`) and live SVG preview.
+  - 3 editable kits (*Home*, *Away*, *Third*) with 21 verified YSoccer styles (`PLAIN`, `SIDE_LINES`, `VERTIC_STRIP`, `ARMBAND`, `BAND`, `CHECK`, `BIG_CHECK`, `VERTICAL`, `HORIZONTAL`, `VERTICAL_HALF`, `DIAGONAL_HALF`, `DIAGONAL`, `CROSS`, `BIG_V`, `STRIP`, `TWO_STRIPES`, `DOUBLE_STRIPE`, `LARGE_STRIPS`, `LINE`, `SLEEVES`, `SPICE`) and live SVG preview.
 - **Squad Management**:
   - Reorder players with `▲` / `▼` (first 11 players = starting XI, highlighted in green).
   - Editable shirt number (`1–99`), auto-renumbering, `shirtName`, individual `nationality` (ISO-3), `skinColor`, `hairColor`, and `hairStyle`.
@@ -51,7 +51,7 @@ A standalone, zero-install **bilingual (EN / FR)** browser-based team editor for
   - Échelle de valeur gardien (`1–49`)
   - Métadonnées complètes : `name`, `type` (`CLUB` / `NATIONAL` / `CUSTOM`), `country`, `league`, `city`, `stadium`, `coach` (`name` + `nationality`) et tactiques (`4-4-2`, `4-3-3`, `3-5-2`, `ATTACK`, `DEFEND`, `SWEEP`, etc.).
 - **Éditeur visuel de maillots** :
-  - *Domicile*, *Extérieur*, *Troisième* avec les 14 styles vérifiés et un **aperçu SVG en direct**.
+  - *Domicile*, *Extérieur*, *Troisième* avec les 21 styles vérifiés et un **aperçu SVG en direct**.
 - **Gestion de l'effectif** :
   - Réorganisation via `▲` / `▼` (les 11 premiers joueurs = onze de départ, badge vert).
   - Numéro de maillot (`1–99`), renumérotation auto, `shirtName`, `nationality` individuelle (ISO-3), `skinColor`, `hairColor` et `hairStyle`.
@@ -71,3 +71,5 @@ A standalone, zero-install **bilingual (EN / FR)** browser-based team editor for
 2. Ouvrez `team_editor.html` dans votre navigateur.
 3. Basculez la langue à tout moment via le bouton **FR / EN** en haut à droite.
 4. Cliquez sur **Télécharger team.*.json** et placez le fichier dans le dossier YSoccer souhaité (par ex. `data/teams/CUSTOM/...`).
+
+---
