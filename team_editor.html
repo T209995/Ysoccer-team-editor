@@ -472,17 +472,57 @@
             "ATTACK", "DEFEND", "SWEEP"
         ];
         const KIT_STYLES = [
-            "PLAIN", "VERTICAL", "HORIZONTAL", "VERTICAL_HALF",
+            "PLAIN", "SIDE_LINES", "VERTIC_STRIP", "ARMBAND", "BAND", "CHECK", "BIG_CHECK", "VERTICAL", "HORIZONTAL", "VERTICAL_HALF", "DIAGONAL_HALF",
             "DIAGONAL", "CROSS", "BIG_V", "STRIP",
             "TWO_STRIPES", "DOUBLE_STRIPE", "LARGE_STRIPS", "LINE",
             "SLEEVES", "SPICE"
         ];
         const SKIN_COLORS = ["PINK", "PALE", "ARAB", "MULATTO", "BLACK", "RED"];
         const HAIR_COLORS = ["BLACK", "BROWN", "BLOND"];
-        const HAIR_STYLES = [
-            "SMOOTH_A", "SMOOTH_D", "SMOOTH_F", "SMOOTH_G", "SMOOTH_H", "SMOOTH_J", "SMOOTH_O",
-            "SHORT_A", "SHORT_C", "THINNING_A", "THINNING_C", "BALD_A", "BALD_B", "SHAVED"
-        ];
+		const HAIR_STYLES = [
+		"BALD_A",
+		"BALD_B",
+		"CURLY_A",
+		"CURLY_B",
+		"CURLY_C",
+		"CURLY_D",
+		"CURLY_E",
+		"CURLY_F",
+		"PIGTAIL_A",
+		"PIGTAIL_B",
+		"PIGTAIL_C",
+		"SHAVED",
+		"SHORT_A",
+		"SHORT_B",
+		"SHORT_C",
+		"SMOOTH_A",
+		"SMOOTH_B",
+		"SMOOTH_C",
+		"SMOOTH_D",
+		"SMOOTH_E",
+		"SMOOTH_F",
+		"SMOOTH_G",
+		"SMOOTH_H",
+		"SMOOTH_I",
+		"SMOOTH_J",
+		"SMOOTH_K",
+		"SMOOTH_L",
+		"SMOOTH_M",
+		"SMOOTH_N",
+		"SMOOTH_O",
+		"SMOOTH_P",
+		"SPECIAL_A",
+		"SPECIAL_B",
+		"SPECIAL_C",
+		"SPECIAL_F",
+		"SPECIAL_E",
+		"SPECIAL_F",
+		"SPECIAL_G",
+		"SPECIAL_H",
+		"THINNING_A",
+		"THINNING_B",
+		"THINNING_C"
+		];
 
         const DEFAULT_KITS = [
             { style: "PLAIN", shirt1: "#1d4ed8", shirt2: "#ffffff", shirt3: "#dc2626", shorts: "#ffffff", socks: "#dc2626" },
@@ -570,14 +610,26 @@
                 pattern = `<rect x="18" y="26" width="44" height="7" fill="${s2}"/><rect x="18" y="40" width="44" height="7" fill="${s2}"/>`;
             } else if (style === "VERTICAL_HALF") {
                 pattern = `<rect x="40" y="14" width="22" height="46" fill="${s2}"/>`;
+            } else if (style === "DIAGONAL_HALF") {
+                pattern = `<polygon points="18,14 62,14 62,60" fill="${s2}"/>`;
             } else if (style === "DIAGONAL") {
                 pattern = `<polygon points="18,16 32,16 62,56 48,56" fill="${s2}"/>`;
             } else if (style === "CROSS") {
                 pattern = `<rect x="35" y="14" width="10" height="46" fill="${s2}"/><rect x="18" y="30" width="44" height="10" fill="${s2}"/>`;
             } else if (style === "BIG_V") {
                 pattern = `<polygon points="18,24 40,42 62,24 62,33 40,51 18,33" fill="${s2}"/>`;
-            } else if (style === "STRIP" || style === "LINE") {
+            } else if (style === "STRIP" || style === "LINE" || style === "VERTIC_STRIP") {
                 pattern = `<rect x="36" y="14" width="8" height="46" fill="${s2}"/>`;
+            } else if (style === "SIDE_LINES") {
+                pattern = `<rect x="22" y="14" width="5" height="46" fill="${s2}"/><rect x="53" y="14" width="5" height="46" fill="${s2}"/>`;
+            } else if (style === "BAND") {
+                pattern = `<rect x="18" y="30" width="44" height="12" fill="${s2}"/>`;
+            } else if (style === "ARMBAND") {
+                pattern = `<polygon points="12,24 19,17 24,22 17,29" fill="${s2}"/><polygon points="68,24 61,17 56,22 63,29" fill="${s2}"/>`;
+            } else if (style === "BIG_CHECK") {
+                pattern = `<rect x="22" y="14" width="18" height="22" fill="${s2}"/><rect x="40" y="36" width="18" height="22" fill="${s2}"/>`;
+            } else if (style === "CHECK") {
+                pattern = `<rect x="22" y="14" width="9" height="11" fill="${s2}"/><rect x="40" y="14" width="9" height="11" fill="${s2}"/><rect x="31" y="25" width="9" height="11" fill="${s2}"/><rect x="49" y="25" width="9" height="11" fill="${s2}"/><rect x="22" y="36" width="9" height="11" fill="${s2}"/><rect x="40" y="36" width="9" height="11" fill="${s2}"/><rect x="31" y="47" width="9" height="11" fill="${s2}"/><rect x="49" y="47" width="9" height="11" fill="${s2}"/>`;
             } else if (style === "TWO_STRIPES" || style === "DOUBLE_STRIPE") {
                 pattern = `<rect x="28" y="14" width="6" height="46" fill="${s2}"/><rect x="46" y="14" width="6" height="46" fill="${s3}"/>`;
             } else if (style === "SLEEVES") {
