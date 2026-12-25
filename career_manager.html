@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YSoccer Career Manager - v1.1</title>
+    <script src="3.4.17.js"></script>
+    <style>
+        body { background-color: #0f1115; color: #e0e0e0; }
+        .card { background-color: #1a1d23; border: 1px solid #2d333b; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem; }
+        input, select { background-color: #0d1117; border: 1px solid #30363d; color: white; padding: 0.45rem 0.6rem; border-radius: 6px; outline: none; }
+        input:focus, select:focus { border-color: #238636; }
+        .tab-btn { padding: 0.5rem 0.9rem; border-radius: 8px; font-size: 0.82rem; font-weight: 700; transition: all 0.15s; }
+        .tab-btn.active { background-color: #238636; color: white; }
+        .tab-btn:not(.active) { background-color: #21262d; color: #9ca3af; }
+        .tab-btn:not(.active):hover { color: white; background-color: #30363d; }
+    </style>
+</head>
+<body class="p-4 md:p-8 font-sans">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <header class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
+            <div>
+                <h1 class="text-3xl md:text-4xl font-black text-green-500 tracking-tighter uppercase">
+                    Ysoccer <span class="text-white">Career</span> <span class="text-xs font-mono text-gray-500 align-middle">v1.1</span>
+                </h1>
+                <p class="text-gray-400 text-sm italic" data-i18n="subtitle">Compagnon Carrière externe pour YSoccer 19 (Mercato, Classement, Tactique, Regens)</p>
+            </div>
+            <div class="flex flex-wrap gap-2 items-center">
+                <div class="flex rounded-lg overflow-hidden border border-zinc-700 mr-1">
+                    <button type="button" id="langBtnFr" onclick="setLanguage('fr')" class="px-2.5 py-1.5 text-xs font-bold">FR</button>
+                    <button type="button" id="langBtnEn" onclick="setLanguage('en')" class="px-2.5 py-1.5 text-xs font-bold">EN</button>
+                </div>
+                <input type="file" id="savegameInput" accept=".json,application/json" class="hidden" onchange="importSavegameOrTeams(event, 'savegame')">
+                <input type="file" id="teamsInput" accept=".json,application/json" multiple class="hidden" onchange="importSavegameOrTeams(event, 'teams')">
+                <input type="file" id="marketPoolInput" accept=".json,application/json" multiple class="hidden" onchange="importSavegameOrTeams(event, 'pool')">
+                <input type="file" id="careerLoadInput" accept=".json,application/json" class="hidden" onchange="importCareerFile(event)">
+
+                <button onclick="document.getElementById('savegameInput').click()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-xs font-semibold transition" data-i18n="btnLoadSavegame">
+                    🏆 Importer savegame.json
+                </button>
+                <button onclick="document.getElementById('teamsInput').click()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-lg text-xs font-semibold transition" data-i18n="btnLoadTeams">
+                    📂 Équipes Ligue
+                </button>
+                <button onclick="document.getElementById('marketPoolInput').click()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg text-xs font-semibold transition" data-i18n="btnLoadPool">
+                    🌍 + Vivier Mercato
+                </button>
+                <button onclick="exportCareerFile()" class="bg-zinc-700 hover:bg-zinc-600 text-white px-3 py-2 rounded-lg text-xs font-semibold transition" data-i18n="btnSaveCareer">
+                    💾 Sauver
+                </button>
+                <button onclick="document.getElementById('careerLoadInput').click()" class="bg-zinc-700 hover:bg-zinc-600 text-white px-3 py-2 rounded-lg text-xs font-semibold transition" data-i18n="btnOpenCareer">
+                    📥 Charger
+                </button>
+                <button onclick="resetCareer()" class="bg-zinc-800 hover:bg-red-700 text-gray-300 hover:text-white px-3 py-2 rounded-lg text-xs font-semibold transition" data-i18n="btnReset">
+                    🗑 Reset
+                </button>
+            </div>
+        </header>
+
+        <!-- Toast -->
+        <div id="statusBanner" class="hidden mb-4 p-3 rounded-lg text-sm font-medium border"></div>
+
+        <!-- Career Top Stats -->
+        <div class="card grid grid-cols-2 md:grid-cols-5 gap-4 items-center">
+            <div>
+                <label class="text-[10px] text-gray-400 uppercase block mb-1" data-i18n="lblManagedClub">Club dirigé</label>
+                <select id="managedClubSelect" onchange="selectManagedClub(this.value)" class="w-full text-sm font-bold text-green-400"></select>
+            </div>
+            <div>
+                <span class="text-[10px] text-gray-400 uppercase block mb-1" data-i18n="lblSeason">Saison</span>
+                <div id="seasonDisplay" class="text-xl font-black text-white">Saison 1</div>
+            </div>
+            <div>
+                <span class="text-[10px] text-gray-400 uppercase block mb-1" data-i18n="lblBudget">Budget transfert</span>
+                <div id="budgetDisplay" class="text-xl font-black text-amber-400">10 000 k€</div>
+            </div>
+            <div>
+                <span class="text-[10px] text-gray-400 uppercase block mb-1" data-i18n="lblSquadInfo">Effectif / Moyenne</span>
+                <div id="squadSummaryDisplay" class="text-lg font-bold text-blue-300">0 · -</div>
+            </div>
+            <div class="flex flex-col gap-1.5">
+                <button onclick="downloadModifiedTeams()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition" data-i18n="btnExportModified">
+                    ⬇ Exporter team.*.json
+                </button>
+                <button id="exportSavegameBtn" onclick="downloadUpdatedSavegame()" disabled class="bg-emerald-600 disabled:opacity-40 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition" data-i18n="btnExportSavegame">
+                    ⬇ Exporter savegame.json
+                </button>
+                <span id="modifiedCountHint" class="text-[10px] text-gray-400 text-center">0 équipe modifiée</span>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="flex flex-wrap gap-2 mb-4">
+            <button class="tab-btn active" data-tab="squad" onclick="switchTab('squad')" data-i18n="tabSquad">⚽ Mon Effectif</button>
+            <button class="tab-btn" data-tab="standings" onclick="switchTab('standings')" data-i18n="tabStandings">📊 Classement</button>
+            <button class="tab-btn" data-tab="market" onclick="switchTab('market')" data-i18n="tabMarket">💼 Mercato</button>
+            <button class="tab-btn" data-tab="season" onclick="switchTab('season')" data-i18n="tabSeason">📈 Fin de Saison &amp; Progression</button>
+            <button class="tab-btn" data-tab="history" onclick="switchTab('history')" data-i18n="tabHistory">🏅 Palmarès</button>
+        </div>
+
+        <!-- TAB 1: SQUAD & TACTICS -->
+        <section id="tab-squad" class="card">
+            <div class="flex flex-wrap justify-between items-center mb-3 gap-3">
+                <div>
+                    <h2 class="text-lg font-bold text-white inline-block mr-3" data-i18n="squadTitle">Effectif &amp; Tactique</h2>
+                    <span id="xiSummaryBadge" class="text-xs px-2 py-1 rounded bg-zinc-800 text-gray-300 font-mono"></span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2">
+                        <label for="clubTacticsSelect" class="text-[10px] uppercase text-gray-400" data-i18n="lblTactics">Tactique :</label>
+                        <select id="clubTacticsSelect" onchange="changeClubTactics(this.value)" class="text-xs font-bold text-green-300"></select>
+                    </div>
+                </div>
+            </div>
+            <p class="text-xs text-gray-400 mb-3" data-i18n="squadTip">Les 11 premiers (vert) sont titulaires dans YSoccer. Utilisez ▲ / ▼ pour composer votre onze de départ.</p>
+
+            <div id="emptyStateBox" class="hidden text-center py-10 text-gray-400">
+                <p class="mb-3" data-i18n="emptyMsg">Aucune équipe chargée. Importez un savegame.json (ou vos team.*.json) pour démarrer votre carrière !</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs" id="squadTable">
+                    <thead class="text-[10px] uppercase text-gray-400 border-b border-zinc-800">
+                        <tr>
+                            <th class="py-2 px-2" data-i18n="colOrder">Ordre / N°</th>
+                            <th class="py-2 px-2" data-i18n="colPlayer">Joueur</th>
+                            <th class="py-2 px-2" data-i18n="colRole">Poste</th>
+                            <th class="py-2 px-2 text-center" data-i18n="colStats">Notes (P S H T C Sp F / GK)</th>
+                            <th class="py-2 px-2 text-center" data-i18n="colRating">Note</th>
+                            <th class="py-2 px-2 text-right" data-i18n="colValue">Valeur</th>
+                            <th class="py-2 px-2 text-center" data-i18n="colAction">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="squadTableBody" class="divide-y divide-zinc-800/70"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 2: STANDINGS & SCORERS -->
+        <section id="tab-standings" class="card hidden">
+            <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+                <div>
+                    <h2 class="text-lg font-bold text-white" data-i18n="standingsTitle">Classement &amp; Buteurs</h2>
+                    <p id="standingsCompName" class="text-xs text-gray-400"></p>
+                </div>
+            </div>
+            <div id="standingsEmptyBox" class="text-center py-8 text-xs text-gray-400" data-i18n="standingsEmpty">
+                Importez un fichier savegame.json (en cours ou en fin de saison) pour afficher le classement et les buteurs.
+            </div>
+            <div id="standingsGrid" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="text-[10px] uppercase text-gray-400 border-b border-zinc-800">
+                            <tr>
+                                <th class="py-2 px-2">#</th>
+                                <th class="py-2 px-2" data-i18n="colClub">Club</th>
+                                <th class="py-2 px-2 text-center" data-i18n="colPlayed">J</th>
+                                <th class="py-2 px-2 text-center" data-i18n="colWon">V</th>
+                                <th class="py-2 px-2 text-center" data-i18n="colDrawn">N</th>
+                                <th class="py-2 px-2 text-center" data-i18n="colLost">D</th>
+                                <th class="py-2 px-2 text-center" data-i18n="colGF">BP</th>
+                                <th class="py-2 px-2 text-center" data-i18n="colGA">BC</th>
+                                <th class="py-2 px-2 text-center">Diff</th>
+                                <th class="py-2 px-2 text-center font-bold text-white">Pts</th>
+                            </tr>
+                        </thead>
+                        <tbody id="standingsTableBody" class="divide-y divide-zinc-800/70"></tbody>
+                    </table>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-gray-200 mb-2" data-i18n="topScorersTitle">Meilleurs buteurs</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="text-[10px] uppercase text-gray-400 border-b border-zinc-800">
+                                <tr>
+                                    <th class="py-2 px-2">#</th>
+                                    <th class="py-2 px-2" data-i18n="colPlayer">Joueur</th>
+                                    <th class="py-2 px-2" data-i18n="colClub">Club</th>
+                                    <th class="py-2 px-2 text-right" data-i18n="colGoals">Buts</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scorersTableBody" class="divide-y divide-zinc-800/70"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: MARKET -->
+        <section id="tab-market" class="card hidden">
+            <div class="flex flex-wrap justify-between items-end mb-4 gap-3">
+                <div>
+                    <h2 class="text-lg font-bold text-white" data-i18n="marketTitle">Marché des Transferts</h2>
+                    <p id="marketPoolInfo" class="text-xs text-gray-400"></p>
+                </div>
+                <div class="flex flex-wrap gap-2 items-center">
+                    <input type="text" id="marketSearch" oninput="renderMarket()" class="text-xs w-40" data-i18n-placeholder="phSearchPlayer" placeholder="Rechercher un joueur...">
+                    <select id="marketSourceFilter" onchange="renderMarket()" class="text-xs">
+                        <option value="ALL" data-i18n="optAllSources">Toutes provenances</option>
+                        <option value="LEAGUE" data-i18n="optLeagueClubs">Clubs du championnat</option>
+                        <option value="POOL" data-i18n="optPoolClubs">Vivier Mercato</option>
+                        <option value="FREE" data-i18n="optFreeAgents">Agents Libres (Regens)</option>
+                    </select>
+                    <select id="marketRoleFilter" onchange="renderMarket()" class="text-xs">
+                        <option value="" data-i18n="optAllRoles">Tous les postes</option>
+                        <option value="GOALKEEPER">GOALKEEPER</option>
+                        <option value="RIGHT_BACK">RIGHT_BACK</option>
+                        <option value="LEFT_BACK">LEFT_BACK</option>
+                        <option value="DEFENDER">DEFENDER</option>
+                        <option value="RIGHT_WINGER">RIGHT_WINGER</option>
+                        <option value="LEFT_WINGER">LEFT_WINGER</option>
+                        <option value="MIDFIELDER">MIDFIELDER</option>
+                        <option value="ATTACKER">ATTACKER</option>
+                    </select>
+                    <button onclick="generateFreeAgents(18, true)" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition" data-i18n="btnGenFreeAgents">
+                        🎲 Générer Agents Libres
+                    </button>
+                </div>
+            </div>
+            <div class="overflow-x-auto max-h-[540px]">
+                <table class="w-full text-left text-xs">
+                    <thead class="text-[10px] uppercase text-gray-400 border-b border-zinc-800 sticky top-0 bg-[#1a1d23]">
+                        <tr>
+                            <th class="py-2 px-2" data-i18n="colPlayer">Joueur</th>
+                            <th class="py-2 px-2" data-i18n="colSource">Provenance</th>
+                            <th class="py-2 px-2" data-i18n="colRole">Poste</th>
+                            <th class="py-2 px-2 text-center" data-i18n="colRating">Note</th>
+                            <th class="py-2 px-2 text-right" data-i18n="colPrice">Prix</th>
+                            <th class="py-2 px-2 text-center" data-i18n="colAction">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="marketTableBody" class="divide-y divide-zinc-800/70"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 4: END OF SEASON -->
+        <section id="tab-season" class="card hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div>
+                    <h2 class="text-lg font-bold text-white mb-2" data-i18n="seasonTitle">Clôturer la saison</h2>
+                    <p class="text-xs text-gray-400 mb-4" data-i18n="seasonDesc">
+                        1. Jouez votre saison dans YSoccer et sauvegardez.<br>
+                        2. Importez le savegame.json ci-dessous pour lire le classement et les buteurs.<br>
+                        3. Validez la fin de saison : primes, progression des joueurs et génération de nouveaux agents libres pour le mercato !
+                    </p>
+                    <input type="file" id="endSeasonSaveInput" accept=".json,application/json" class="hidden" onchange="previewEndSeasonSave(event)">
+                    <div class="flex flex-wrap gap-2 mb-4">
+                        <button onclick="document.getElementById('endSeasonSaveInput').click()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-bold" data-i18n="btnReadSave">
+                            📊 Lire savegame.json de fin de saison
+                        </button>
+                        <button id="applySeasonBtn" onclick="finalizeSeason()" disabled class="bg-green-600 disabled:opacity-40 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-xs font-bold" data-i18n="btnFinalizeSeason">
+                            ✅ Valider Saison &amp; Progression
+                        </button>
+                    </div>
+                    <div id="seasonPreviewBox" class="text-xs text-gray-300 bg-zinc-900/70 border border-zinc-800 rounded-lg p-3 min-h-[140px]"></div>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-gray-200 mb-2" data-i18n="evolutionLogTitle">Rapport d'évolution des joueurs</h3>
+                    <div id="evolutionLogBox" class="text-xs text-gray-300 bg-zinc-900/70 border border-zinc-800 rounded-lg p-3 max-h-[300px] overflow-y-auto space-y-1"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: HISTORY -->
+        <section id="tab-history" class="card hidden">
+            <h2 class="text-lg font-bold text-white mb-3" data-i18n="historyTitle">Historique des saisons</h2>
+            <div id="historyList" class="space-y-3 text-xs"></div>
+        </section>
+    </div>
+
+    <script>
+        const CAREER_STORAGE_KEY = 'ysoccer_career_v1';
+        const LANG_STORAGE_KEY = 'ysoccer_career_lang';
+
+        const TACTICS = ["4-4-2", "4-3-3", "4-5-1", "4-2-4", "3-5-2", "3-4-3", "5-3-2", "5-2-3", "5-4-1", "ATTACK", "DEFEND", "SWEEP"];
+        const SKIN_COLORS = ["PINK", "PALE", "ARAB", "MULATTO", "BLACK", "RED"];
+        const HAIR_COLORS = ["BLACK", "BROWN", "BLOND"];
+        const HAIR_STYLES = ["SMOOTH_A", "SMOOTH_D", "SHORT_A", "SHORT_C", "CURLY_A", "CURLY_B", "THINNING_A", "SHAVED"];
+
+        const FIRST_NAMES = ["LUCAS", "MATEO", "THEO", "ENZO", "LEO", "HUGO", "NOAH", "JULIAN", "MARCO", "DIEGO", "CARLOS", "RAFAEL", "TOMAS", "SAMUEL", "DAVID", "KYLIAN", "GABRIEL", "BRUNO", "IVAN", "NICO"];
+        const LAST_NAMES = ["SILVA", "SANTOS", "MARTIN", "LOPEZ", "GARCIA", "MULLER", "ROSSI", "BIANCHI", "BERNARD", "MOREAU", "COSTA", "FERREIRA", "WEBER", "SCHMIDT", "ALVAREZ", "TORRES", "NOVAK", "KOWALSKI", "DIALLO", "TRAORE"];
+        const NAT_CODES = ["FRA", "ESP", "ITA", "GER", "BRA", "ARG", "ENG", "POR", "NED", "BEL", "COL", "CRO"];
+
+        const I18N = {
+            fr: {
+                subtitle: "Compagnon Carrière externe pour YSoccer 19 (Mercato, Classement, Tactique, Regens)",
+                btnLoadSavegame: "🏆 Importer savegame.json",
+                btnLoadTeams: "📂 Équipes Ligue",
+                btnLoadPool: "🌍 + Vivier Mercato",
+                btnSaveCareer: "💾 Sauver",
+                btnOpenCareer: "📥 Charger",
+                btnReset: "🗑 Reset",
+                lblManagedClub: "Club dirigé",
+                lblSeason: "Saison",
+                lblBudget: "Budget transfert",
+                lblSquadInfo: "Effectif / Moyenne",
+                btnExportModified: "⬇ Exporter team.*.json",
+                btnExportSavegame: "⬇ Exporter savegame.json",
+                tabSquad: "⚽ Mon Effectif",
+                tabStandings: "📊 Classement",
+                tabMarket: "💼 Mercato",
+                tabSeason: "📈 Fin de Saison & Progression",
+                tabHistory: "🏅 Palmarès",
+                squadTitle: "Effectif & Tactique",
+                lblTactics: "Tactique :",
+                squadTip: "Les 11 premiers (vert) sont titulaires dans YSoccer. Utilisez ▲ / ▼ pour composer votre onze de départ.",
+                emptyMsg: "Aucune équipe chargée. Importez un savegame.json (ou vos team.*.json) pour démarrer votre carrière !",
+                colOrder: "Ordre / N°",
+                colPlayer: "Joueur",
+                colClub: "Club",
+                colSource: "Provenance",
+                colRole: "Poste",
+                colStats: "Notes (P S H T C Sp F / GK)",
+                colRating: "Note",
+                colValue: "Valeur",
+                colPrice: "Prix",
+                colAction: "Action",
+                colPlayed: "J",
+                colWon: "V",
+                colDrawn: "N",
+                colLost: "D",
+                colGF: "BP",
+                colGA: "BC",
+                colGoals: "Buts",
+                standingsTitle: "Classement & Buteurs",
+                standingsEmpty: "Importez un fichier savegame.json (en cours ou en fin de saison) pour afficher le classement et les buteurs.",
+                topScorersTitle: "Meilleurs buteurs",
+                marketTitle: "Marché des Transferts",
+                phSearchPlayer: "Rechercher un joueur...",
+                optAllSources: "Toutes provenances",
+                optLeagueClubs: "Clubs du championnat",
+                optPoolClubs: "Vivier Mercato",
+                optFreeAgents: "Agents Libres (Regens)",
+                optAllRoles: "Tous les postes",
+                btnGenFreeAgents: "🎲 Générer Agents Libres",
+                seasonTitle: "Clôturer la saison",
+                seasonDesc: "1. Jouez votre saison dans YSoccer et sauvegardez.\n2. Importez le savegame.json ci-dessous pour lire le classement et les buteurs.\n3. Validez la fin de saison : primes, progression des joueurs et génération de nouveaux agents libres pour le mercato !",
+                btnReadSave: "📊 Lire savegame.json de fin de saison",
+                btnFinalizeSeason: "✅ Valider Saison & Progression",
+                evolutionLogTitle: "Rapport d'évolution des joueurs",
+                historyTitle: "Historique des saisons",
+                btnSell: "Vendre",
+                btnBuy: "Acheter",
+                seasonWord: "Saison",
+                modifiedSingular: "équipe modifiée",
+                modifiedPlural: "équipes modifiées",
+                freeAgentTag: "AGENT LIBRE",
+                poolTag: "Vivier",
+                msgLoadedSave: "Championnat importé :",
+                msgLoadedTeams: "équipe(s) ajoutée(s) à la ligue.",
+                msgLoadedPool: "équipe(s) ajoutée(s) au vivier Mercato.",
+                msgInsufficientBudget: "Budget insuffisant pour acheter ce joueur !",
+                msgMinSquadSell: "Impossible de vendre : gardez au moins 11 joueurs dans l'effectif.",
+                msgBought: "recruté pour",
+                msgSold: "vendu pour",
+                msgNoModified: "Aucune équipe modifiée à exporter pour l'instant.",
+                msgExported: "fichier(s) team.*.json téléchargé(s) ! Replacez-les dans data/teams/.",
+                msgNoSavegame: "Importez d'abord un savegame.json pour pouvoir l'exporter.",
+                msgSavegameExported: "téléchargé avec vos transferts et tactiques ! Replacez-le dans data/saves/competitions/.",
+                msgSeasonReady: "Résultats chargés ! Vérifiez l'aperçu puis cliquez sur « Valider Saison & Progression ».",
+                msgSeasonDone: "Saison clôturée ! Primes versées, progression appliquée et nouveaux agents libres générés.",
+                msgFreeAgentsGen: "nouveaux agents libres générés pour le mercato !",
+                msgCareerSaved: "Sauvegarde de carrière téléchargée.",
+                msgCareerLoaded: "Carrière chargée !",
+                confirmReset: "Réinitialiser toute la carrière en cours ?",
+                noHistory: "Aucune saison terminée pour le moment.",
+                championLabel: "Champion",
+                yourPosLabel: "Votre classement",
+                prizeLabel: "Prime classement",
+                topScorerLabel: "Meilleur buteur",
+                noEvolutionYet: "Validez une fin de saison pour voir les progressions des joueurs.",
+                warnNoGkXi: "⚠ 0 GK dans le XI !"
+            },
+            en: {
+                subtitle: "External Career Companion for YSoccer 19 (Transfers, Standings, Tactics, Regens)",
+                btnLoadSavegame: "🏆 Import savegame.json",
+                btnLoadTeams: "📂 League Teams",
+                btnLoadPool: "🌍 + Market Pool",
+                btnSaveCareer: "💾 Save",
+                btnOpenCareer: "📥 Load",
+                btnReset: "🗑 Reset",
+                lblManagedClub: "Managed Club",
+                lblSeason: "Season",
+                lblBudget: "Transfer Budget",
+                lblSquadInfo: "Squad / Avg",
+                btnExportModified: "⬇ Export team.*.json",
+                btnExportSavegame: "⬇ Export savegame.json",
+                tabSquad: "⚽ My Squad",
+                tabStandings: "📊 Standings",
+                tabMarket: "💼 Transfer Market",
+                tabSeason: "📈 End of Season & Growth",
+                tabHistory: "🏅 History",
+                squadTitle: "Squad & Tactics",
+                lblTactics: "Tactics:",
+                squadTip: "The first 11 (green) are starters in YSoccer. Use ▲ / ▼ to set your starting XI.",
+                emptyMsg: "No teams loaded yet. Import a savegame.json (or your team.*.json files) to start your career!",
+                colOrder: "Order / #",
+                colPlayer: "Player",
+                colClub: "Club",
+                colSource: "Source",
+                colRole: "Role",
+                colStats: "Skills (P S H T C Sp F / GK)",
+                colRating: "Rating",
+                colValue: "Value",
+                colPrice: "Price",
+                colAction: "Action",
+                colPlayed: "P",
+                colWon: "W",
+                colDrawn: "D",
+                colLost: "L",
+                colGF: "GF",
+                colGA: "GA",
+                colGoals: "Goals",
+                standingsTitle: "League Standings & Top Scorers",
+                standingsEmpty: "Import a savegame.json file (mid-season or end-of-season) to view standings and top scorers.",
+                topScorersTitle: "Top Scorers",
+                marketTitle: "Transfer Market",
+                phSearchPlayer: "Search player...",
+                optAllSources: "All sources",
+                optLeagueClubs: "League clubs",
+                optPoolClubs: "Market pool clubs",
+                optFreeAgents: "Free Agents (Regens)",
+                optAllRoles: "All roles",
+                btnGenFreeAgents: "🎲 Generate Free Agents",
+                seasonTitle: "Finish Season",
+                seasonDesc: "1. Play your season in YSoccer and save.\n2. Import savegame.json below to read standings and top scorers.\n3. Finalize the season: collect prize money, apply player growth, and generate new free agents!",
+                btnReadSave: "📊 Read end-of-season savegame.json",
+                btnFinalizeSeason: "✅ Finalize Season & Growth",
+                evolutionLogTitle: "Player Progression Report",
+                historyTitle: "Season History",
+                btnSell: "Sell",
+                btnBuy: "Buy",
+                seasonWord: "Season",
+                modifiedSingular: "modified team",
+                modifiedPlural: "modified teams",
+                freeAgentTag: "FREE AGENT",
+                poolTag: "Pool",
+                msgLoadedSave: "Competition imported:",
+                msgLoadedTeams: "team(s) added to the league.",
+                msgLoadedPool: "team(s) added to the Market Pool.",
+                msgInsufficientBudget: "Insufficient budget to sign this player!",
+                msgMinSquadSell: "Cannot sell: keep at least 11 players in your squad.",
+                msgBought: "signed for",
+                msgSold: "sold for",
+                msgNoModified: "No modified teams to export yet.",
+                msgExported: "team.*.json file(s) downloaded! Place them back into data/teams/.",
+                msgNoSavegame: "Import a savegame.json first before exporting it.",
+                msgSavegameExported: "downloaded with your transfers and tactics! Place it back into data/saves/competitions/.",
+                msgSeasonReady: "Results loaded! Check the preview and click « Finalize Season & Growth ».",
+                msgSeasonDone: "Season finalized! Prize money awarded, growth applied, and new free agents generated.",
+                msgFreeAgentsGen: "new free agents generated for the transfer market!",
+                msgCareerSaved: "Career save downloaded.",
+                msgCareerLoaded: "Career loaded!",
+                confirmReset: "Reset the current career?",
+                noHistory: "No completed seasons yet.",
+                championLabel: "Champion",
+                yourPosLabel: "Your finish",
+                prizeLabel: "Prize money",
+                topScorerLabel: "Top scorer",
+                noEvolutionYet: "Finalize a season to see player stat progressions.",
+                warnNoGkXi: "⚠ 0 GK in XI!"
+            }
+        };
+
+        let currentLang = 'fr';
+        let pendingSavePreview = null;
+        let career = createEmptyCareer();
+
+        function createEmptyCareer() {
+            return {
+                season: 1,
+                budget: 10000,
+                managedClubName: "",
+                teams: {},        // League clubs
+                marketTeams: {},  // External market pool clubs
+                freeAgents: [],   // Generated regens / free agents
+                standings: null,  // { competitionName, rows: [], scorers: [] }
+                rawSavegame: null, // Full savegame.json for in-season patching
+                savegameFilename: "savegame.json",
+                modifiedTeams: [],
+                history: [],
+                lastEvolution: []
+            };
+        }
+
+        function ensureCareerDefaults() {
+            if (!career.teams) career.teams = {};
+            if (!career.marketTeams) career.marketTeams = {};
+            if (!Array.isArray(career.freeAgents)) career.freeAgents = [];
+            if (!Array.isArray(career.modifiedTeams)) career.modifiedTeams = [];
+            if (!Array.isArray(career.history)) career.history = [];
+            if (!Array.isArray(career.lastEvolution)) career.lastEvolution = [];
+        }
+
+        function t(key) {
+            return (I18N[currentLang] && I18N[currentLang][key]) || I18N.fr[key] || key;
+        }
+
+        function setLanguage(lang) {
+            currentLang = (lang === 'en') ? 'en' : 'fr';
+            document.documentElement.lang = currentLang;
+            try { localStorage.setItem(LANG_STORAGE_KEY, currentLang); } catch (e) {}
+
+            document.getElementById('langBtnFr').className = "px-2.5 py-1.5 text-xs font-bold " + (currentLang === 'fr' ? "bg-green-600 text-white" : "bg-zinc-800 text-gray-400");
+            document.getElementById('langBtnEn').className = "px-2.5 py-1.5 text-xs font-bold " + (currentLang === 'en' ? "bg-green-600 text-white" : "bg-zinc-800 text-gray-400");
+
+            document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+            renderAll();
+        }
+
+        function showNotification(msg, type = "info") {
+            const b = document.getElementById('statusBanner');
+            b.textContent = msg;
+            b.className = "mb-4 p-3 rounded-lg text-sm font-medium border ";
+            if (type === "error") b.className += "bg-red-950/60 border-red-500/50 text-red-300";
+            else if (type === "success") b.className += "bg-green-950/60 border-green-500/50 text-green-300";
+            else b.className += "bg-indigo-950/60 border-indigo-500/50 text-indigo-300";
+            b.classList.remove('hidden');
+            clearTimeout(b._timer);
+            b._timer = setTimeout(() => b.classList.add('hidden'), 6000);
+        }
+
+        function switchTab(tab) {
+            ['squad', 'standings', 'market', 'season', 'history'].forEach(name => {
+                document.getElementById(`tab-${name}`).classList.toggle('hidden', name !== tab);
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tab);
+            });
+        }
+
+        function playerRating(p) {
+            if (p.role === "GOALKEEPER") {
+                const v = parseInt(p.value, 10) || 20;
+                return Math.min(7, Math.max(1, v / 7));
+            }
+            const s = p.skills || {};
+            const vals = ['passing', 'shooting', 'heading', 'tackling', 'control', 'speed', 'finishing'].map(k => parseInt(s[k], 10) || 0);
+            return vals.reduce((a, b) => a + b, 0) / 7;
+        }
+
+        function playerPriceK(p) {
+            const r = playerRating(p);
+            return Math.round(Math.pow(r, 2.2) * 120);
+        }
+
+        function markModified(teamName) {
+            if (career.teams[teamName] && !career.modifiedTeams.includes(teamName)) {
+                career.modifiedTeams.push(teamName);
+            }
+        }
+
+        function cleanTeamForExport(team) {
+            const copy = JSON.parse(JSON.stringify(team));
+            delete copy.path;
+            delete copy.controlMode;
+            return copy;
+        }
+
+        function extractStandingsFromSave(data) {
+            if (!Array.isArray(data.table) || !Array.isArray(data.teams)) return null;
+            const sorted = [...data.table].sort((a, b) => {
+                if (b.points !== a.points) return b.points - a.points;
+                const diffB = (b.goalsFor || 0) - (b.goalsAgainst || 0);
+                const diffA = (a.goalsFor || 0) - (a.goalsAgainst || 0);
+                if (diffB !== diffA) return diffB - diffA;
+                return (b.goalsFor || 0) - (a.goalsFor || 0);
+            });
+
+            const rows = sorted.map((row, idx) => {
+                const tm = data.teams[row.team];
+                const won = row.won || 0;
+                const drawn = row.drawn || 0;
+                const lost = row.lost || 0;
+                const gf = row.goalsFor || 0;
+                const ga = row.goalsAgainst || 0;
+                return {
+                    pos: idx + 1,
+                    club: tm ? tm.name : `Team ${row.team}`,
+                    played: won + drawn + lost,
+                    won, drawn, lost, gf, ga,
+                    diff: gf - ga,
+                    points: row.points || 0
+                };
+            });
+
+            const scorers = Array.isArray(data.scorers)
+                ? [...data.scorers]
+                    .sort((a, b) => b.goals - a.goals)
+                    .slice(0, 15)
+                    .map(sc => ({
+                        player: data.teams[sc.team]?.players?.[sc.player]?.name || `#${sc.player}`,
+                        club: data.teams[sc.team]?.name || "-",
+                        goals: sc.goals || 0
+                    }))
+                : [];
+
+            return { competitionName: data.name || "League", rows, scorers };
+        }
+
+        function importSavegameOrTeams(event, mode) {
+            const files = Array.from(event.target.files || []);
+            if (!files.length) return;
+
+            let processed = 0;
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        if (mode === 'savegame' && Array.isArray(data.teams)) {
+                            career.rawSavegame = data;
+                            career.savegameFilename = file.name || "savegame.json";
+                            data.teams.forEach(tm => {
+                                if (tm && tm.name && Array.isArray(tm.players)) {
+                                    career.teams[tm.name] = cleanTeamForExport(tm);
+                                }
+                            });
+                            if (!career.managedClubName) {
+                                const firstUser = data.teams.find(x => x.controlMode === "PLAYER") || data.teams[0];
+                                if (firstUser) career.managedClubName = firstUser.name;
+                            }
+                            const extracted = extractStandingsFromSave(data);
+                            if (extracted) career.standings = extracted;
+                            showNotification(`✅ ${t('msgLoadedSave')} ${data.name || file.name} (${data.teams.length})`, "success");
+                        } else if (data.name && Array.isArray(data.players)) {
+                            const cleaned = cleanTeamForExport(data);
+                            if (mode === 'pool') {
+                                career.marketTeams[data.name] = cleaned;
+                            } else {
+                                career.teams[data.name] = cleaned;
+                                if (!career.managedClubName) career.managedClubName = data.name;
+                            }
+                        }
+                    } catch (err) {
+                        showNotification(`❌ ${file.name}: ${err.message}`, "error");
+                    } finally {
+                        processed++;
+                        if (processed === files.length) {
+                            if (mode === 'teams') showNotification(`✅ ${files.length} ${t('msgLoadedTeams')}`, "success");
+                            if (mode === 'pool') showNotification(`✅ ${files.length} ${t('msgLoadedPool')}`, "success");
+                            saveCareerLocal();
+                            renderAll();
+                        }
+                    }
+                };
+                reader.readAsText(file);
+            });
+            event.target.value = "";
+        }
+
+        function selectManagedClub(name) {
+            career.managedClubName = name;
+            saveCareerLocal();
+            renderAll();
+        }
+
+        function changeClubTactics(tactics) {
+            const myTeam = career.teams[career.managedClubName];
+            if (!myTeam) return;
+            myTeam.tactics = tactics;
+            markModified(myTeam.name);
+            saveCareerLocal();
+            renderAll();
+        }
+
+        function moveSquadPlayer(idx, delta) {
+            const myTeam = career.teams[career.managedClubName];
+            if (!myTeam) return;
+            const targetIdx = idx + delta;
+            if (targetIdx < 0 || targetIdx >= myTeam.players.length) return;
+            const tmp = myTeam.players[idx];
+            myTeam.players[idx] = myTeam.players[targetIdx];
+            myTeam.players[targetIdx] = tmp;
+            markModified(myTeam.name);
+            saveCareerLocal();
+            renderAll();
+        }
+
+        function assignNextShirtNumber(team, preferred) {
+            const used = new Set(team.players.map(p => p.number));
+            let n = preferred || 1;
+            while (used.has(n) && n <= 100) n++;
+            if (n > 100) {
+                for (let i = 1; i <= 100; i++) {
+                    if (!used.has(i)) return i;
+                }
+                return team.players.length + 1;
+            }
+            return n;
+        }
+
+        function buyPlayer(sourceType, fromClubName, playerIdx) {
+            const myTeam = career.teams[career.managedClubName];
+            if (!myTeam) return;
+
+            let player = null;
+            if (sourceType === 'FREE') {
+                player = career.freeAgents[playerIdx];
+            } else if (sourceType === 'POOL') {
+                player = career.marketTeams[fromClubName]?.players?.[playerIdx];
+            } else {
+                player = career.teams[fromClubName]?.players?.[playerIdx];
+            }
+            if (!player) return;
+
+            const price = playerPriceK(player);
+            if (career.budget < price) {
+                showNotification(t('msgInsufficientBudget'), "error");
+                return;
+            }
+
+            if (sourceType === 'FREE') {
+                career.freeAgents.splice(playerIdx, 1);
+            } else if (sourceType === 'POOL') {
+                career.marketTeams[fromClubName].players.splice(playerIdx, 1);
+            } else {
+                career.teams[fromClubName].players.splice(playerIdx, 1);
+                markModified(fromClubName);
+            }
+
+            player.number = assignNextShirtNumber(myTeam, player.number);
+            myTeam.players.push(player);
+            career.budget -= price;
+            markModified(myTeam.name);
+
+            saveCareerLocal();
+            renderAll();
+            showNotification(`✅ ${player.name} ${t('msgBought')} ${price.toLocaleString()} k€ !`, "success");
+        }
+
+        function sellPlayer(playerIdx) {
+            const myTeam = career.teams[career.managedClubName];
+            if (!myTeam) return;
+            if (myTeam.players.length <= 11) {
+                showNotification(t('msgMinSquadSell'), "error");
+                return;
+            }
+
+            const player = myTeam.players[playerIdx];
+            if (!player) return;
+            const price = Math.round(playerPriceK(player) * 0.85);
+
+            const otherNames = Object.keys(career.teams).filter(n => n !== myTeam.name);
+            myTeam.players.splice(playerIdx, 1);
+            if (otherNames.length > 0) {
+                const target = career.teams[otherNames[Math.floor(Math.random() * otherNames.length)]];
+                target.players.push(player);
+                markModified(target.name);
+            } else {
+                career.freeAgents.push(player);
+            }
+
+            career.budget += price;
+            markModified(myTeam.name);
+            saveCareerLocal();
+            renderAll();
+            showNotification(`💰 ${player.name} ${t('msgSold')} ${price.toLocaleString()} k€ !`, "success");
+        }
+
+        function generateFreeAgents(count = 18, notify = false) {
+            // Calibrage basé sur le niveau moyen des équipes chargées
+            const allTeams = Object.values(career.teams);
+            let avgRating = 3.8;
+            if (allTeams.length > 0) {
+                const allPlayers = allTeams.flatMap(tm => tm.players || []);
+                if (allPlayers.length > 0) {
+                    avgRating = allPlayers.reduce((s, p) => s + playerRating(p), 0) / allPlayers.length;
+                }
+            }
+
+            const roleDist = [
+                "GOALKEEPER", "GOALKEEPER",
+                "RIGHT_BACK", "LEFT_BACK", "DEFENDER", "DEFENDER", "DEFENDER", "DEFENDER",
+                "RIGHT_WINGER", "LEFT_WINGER", "MIDFIELDER", "MIDFIELDER", "MIDFIELDER", "MIDFIELDER",
+                "ATTACKER", "ATTACKER", "ATTACKER", "ATTACKER"
+            ];
+
+            const clampSkill = v => Math.min(7, Math.max(0, Math.round(v)));
+            const generated = [];
+
+            for (let i = 0; i < count; i++) {
+                const role = roleDist[i % roleDist.length];
+                const fn = FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)];
+                const ln = LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)];
+                const name = `${fn} ${ln}`;
+                const nat = NAT_CODES[Math.floor(Math.random() * NAT_CODES.length)];
+                const targetLevel = Math.min(6.4, Math.max(1.8, avgRating + (Math.random() * 1.8 - 0.8)));
+
+                const player = {
+                    name,
+                    shirtName: ln.slice(0, 12),
+                    nationality: nat,
+                    role,
+                    number: Math.floor(Math.random() * 99) + 1,
+                    skinColor: SKIN_COLORS[Math.floor(Math.random() * SKIN_COLORS.length)],
+                    hairColor: HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)],
+                    hairStyle: HAIR_STYLES[Math.floor(Math.random() * HAIR_STYLES.length)]
+                };
+
+                if (role === "GOALKEEPER") {
+                    player.value = Math.min(49, Math.max(6, Math.round(targetLevel * 6.5 + (Math.random() * 6 - 3))));
+                } else {
+                    const base = targetLevel;
+                    const s = {
+                        passing: clampSkill(base + (role === "MIDFIELDER" ? 1 : 0) + (Math.random() * 2 - 1)),
+                        shooting: clampSkill(base + (role === "ATTACKER" ? 1 : -0.5) + (Math.random() * 2 - 1)),
+                        heading: clampSkill(base + (role === "DEFENDER" ? 1 : 0) + (Math.random() * 2 - 1)),
+                        tackling: clampSkill(base + (role.includes("DEF") || role.includes("BACK") ? 1.5 : -1.2) + (Math.random() * 2 - 1)),
+                        control: clampSkill(base + (role.includes("WINGER") || role === "MIDFIELDER" ? 1 : 0) + (Math.random() * 2 - 1)),
+                        speed: clampSkill(base + (role.includes("WINGER") || role === "ATTACKER" ? 1 : 0) + (Math.random() * 2 - 1)),
+                        finishing: clampSkill(base + (role === "ATTACKER" ? 1.5 : -1) + (Math.random() * 2 - 1))
+                    };
+                    player.skills = s;
+                    player.bestSkills = Object.keys(s).sort((a, b) => s[b] - s[a]).slice(0, 2).map(x => x.toUpperCase());
+                }
+                generated.push(player);
+            }
+
+            career.freeAgents = generated.concat(career.freeAgents).slice(0, 40);
+            saveCareerLocal();
+            renderAll();
+            if (notify) showNotification(`🎲 ${generated.length} ${t('msgFreeAgentsGen')}`, "success");
+        }
+
+        function previewEndSeasonSave(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    const extracted = extractStandingsFromSave(data);
+                    if (!extracted) throw new Error("savegame.json invalid (missing table/teams)");
+                    career.rawSavegame = data;
+                    career.savegameFilename = file.name || "savegame.json";
+                    career.standings = extracted;
+
+                    const myRow = extracted.rows.find(r => r.club === career.managedClubName);
+                    const myPos = myRow ? myRow.pos : extracted.rows.length;
+                    const championTeam = extracted.rows[0]?.club || "-";
+                    const prize = Math.max(1000, (extracted.rows.length - myPos + 1) * 800) + (myPos === 1 ? 4000 : 0);
+
+                    const topScorerObj = extracted.scorers[0];
+                    const topScorerText = topScorerObj ? `${topScorerObj.player} (${topScorerObj.club}) - ${topScorerObj.goals}` : "-";
+
+                    const topScorerGoals = {};
+                    if (Array.isArray(data.scorers)) {
+                        data.scorers.forEach(sc => {
+                            const tm = data.teams[sc.team]?.name;
+                            const pl = data.teams[sc.team]?.players?.[sc.player]?.name;
+                            if (tm === career.managedClubName && pl) topScorerGoals[pl] = sc.goals;
+                        });
+                    }
+
+                    pendingSavePreview = {
+                        competitionName: extracted.competitionName,
+                        champion: championTeam,
+                        myPos,
+                        totalTeams: extracted.rows.length,
+                        prize,
+                        topScorer: topScorerText,
+                        myScorers: topScorerGoals
+                    };
+
+                    document.getElementById('seasonPreviewBox').innerHTML = `
+                        <div class="space-y-1.5">
+                            <div><strong>${pendingSavePreview.competitionName}</strong></div>
+                            <div>🏆 ${t('championLabel')} : <strong class="text-yellow-400">${championTeam}</strong></div>
+                            <div>📍 ${t('yourPosLabel')} : <strong class="text-green-400">#${myPos} / ${extracted.rows.length}</strong></div>
+                            <div>💰 ${t('prizeLabel')} : <strong class="text-amber-400">+${prize.toLocaleString()} k€</strong></div>
+                            <div>⚽ ${t('topScorerLabel')} : <strong>${topScorerText}</strong></div>
+                        </div>
+                    `;
+                    document.getElementById('applySeasonBtn').disabled = false;
+                    saveCareerLocal();
+                    renderStandings();
+                    showNotification(t('msgSeasonReady'), "info");
+                } catch (err) {
+                    showNotification(`❌ ${err.message}`, "error");
+                } finally {
+                    event.target.value = "";
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function finalizeSeason() {
+            if (!pendingSavePreview) return;
+            const myTeam = career.teams[career.managedClubName];
+            const log = [];
+
+            if (myTeam) {
+                const skillKeys = ['passing', 'shooting', 'heading', 'tackling', 'control', 'speed', 'finishing'];
+                myTeam.players.forEach((p, idx) => {
+                    const goals = pendingSavePreview.myScorers[p.name] || 0;
+                    const isStarter = idx < 11;
+                    const boostChance = (isStarter ? 0.55 : 0.25) + Math.min(0.35, goals * 0.05);
+
+                    if (p.role === "GOALKEEPER") {
+                        const oldV = parseInt(p.value, 10) || 20;
+                        if (Math.random() < boostChance && oldV < 49) {
+                            const delta = Math.random() < 0.25 ? 2 : 1;
+                            p.value = Math.min(49, oldV + delta);
+                            log.push(`🧤 ${p.name}: GK ${oldV} → ${p.value}`);
+                        }
+                    } else if (p.skills && Math.random() < boostChance) {
+                        const k = skillKeys[Math.floor(Math.random() * skillKeys.length)];
+                        const oldS = parseInt(p.skills[k], 10) || 0;
+                        if (oldS < 7) {
+                            p.skills[k] = oldS + 1;
+                            p.bestSkills = Object.keys(p.skills).sort((a, b) => p.skills[b] - p.skills[a]).slice(0, 2).map(x => x.toUpperCase());
+                            log.push(`⬆ ${p.name}: ${k} ${oldS} → ${p.skills[k]}`);
+                        }
+                    }
+                });
+                markModified(myTeam.name);
+            }
+
+            career.budget += pendingSavePreview.prize;
+            career.history.unshift({
+                season: career.season,
+                competition: pendingSavePreview.competitionName,
+                club: career.managedClubName,
+                position: `${pendingSavePreview.myPos}/${pendingSavePreview.totalTeams}`,
+                champion: pendingSavePreview.champion,
+                topScorer: pendingSavePreview.topScorer,
+                prize: pendingSavePreview.prize
+            });
+            career.lastEvolution = log;
+            career.season += 1;
+            pendingSavePreview = null;
+            document.getElementById('applySeasonBtn').disabled = true;
+
+            generateFreeAgents(18, false);
+            saveCareerLocal();
+            renderAll();
+            showNotification(t('msgSeasonDone'), "success");
+        }
+
+        function downloadModifiedTeams() {
+            if (career.modifiedTeams.length === 0) {
+                showNotification(t('msgNoModified'), "info");
+                return;
+            }
+            let count = 0;
+            career.modifiedTeams.forEach(name => {
+                const team = career.teams[name];
+                if (!team) return;
+                const slug = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+                const blob = new Blob([JSON.stringify(team, null, "\t")], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `team.${slug}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                count++;
+            });
+            career.modifiedTeams = [];
+            saveCareerLocal();
+            renderAll();
+            showNotification(`✅ ${count} ${t('msgExported')}`, "success");
+        }
+
+        function downloadUpdatedSavegame() {
+            if (!career.rawSavegame || !Array.isArray(career.rawSavegame.teams)) {
+                showNotification(t('msgNoSavegame'), "error");
+                return;
+            }
+            const updated = JSON.parse(JSON.stringify(career.rawSavegame));
+            updated.teams = updated.teams.map(origTm => {
+                const latest = career.teams[origTm.name];
+                if (!latest) return origTm;
+                return {
+                    ...origTm,
+                    tactics: latest.tactics || origTm.tactics,
+                    kits: latest.kits || origTm.kits,
+                    players: JSON.parse(JSON.stringify(latest.players || origTm.players))
+                };
+            });
+
+            const filename = career.savegameFilename || "savegame.json";
+            const blob = new Blob([JSON.stringify(updated)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showNotification(`✅ ${filename} ${t('msgSavegameExported')}`, "success");
+        }
+
+        function exportCareerFile() {
+            const blob = new Blob([JSON.stringify(career, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ysoccer_career_s${career.season}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showNotification(t('msgCareerSaved'), "success");
+        }
+
+        function importCareerFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!data || typeof data.teams !== 'object') throw new Error("Invalid career file");
+                    career = data;
+                    ensureCareerDefaults();
+                    saveCareerLocal();
+                    renderAll();
+                    showNotification(t('msgCareerLoaded'), "success");
+                } catch (err) {
+                    showNotification(`❌ ${err.message}`, "error");
+                } finally {
+                    event.target.value = "";
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetCareer() {
+            if (!confirm(t('confirmReset'))) return;
+            career = createEmptyCareer();
+            pendingSavePreview = null;
+            try { localStorage.removeItem(CAREER_STORAGE_KEY); } catch (e) {}
+            renderAll();
+        }
+
+        function saveCareerLocal() {
+            try { localStorage.setItem(CAREER_STORAGE_KEY, JSON.stringify(career)); } catch (e) {}
+        }
+
+        function renderAll() {
+            ensureCareerDefaults();
+            const names = Object.keys(career.teams).sort();
+            const sel = document.getElementById('managedClubSelect');
+            sel.innerHTML = '';
+            names.forEach(n => sel.add(new Option(n, n)));
+            if (career.managedClubName && career.teams[career.managedClubName]) {
+                sel.value = career.managedClubName;
+            } else if (names.length > 0) {
+                career.managedClubName = names[0];
+                sel.value = names[0];
+            }
+
+            const tacticsSel = document.getElementById('clubTacticsSelect');
+            tacticsSel.innerHTML = '';
+            TACTICS.forEach(tc => tacticsSel.add(new Option(tc, tc)));
+
+            document.getElementById('seasonDisplay').textContent = `${t('seasonWord')} ${career.season}`;
+            document.getElementById('budgetDisplay').textContent = `${career.budget.toLocaleString()} k€`;
+
+            const modCount = career.modifiedTeams.length;
+            document.getElementById('modifiedCountHint').textContent = `${modCount} ${modCount === 1 ? t('modifiedSingular') : t('modifiedPlural')}`;
+
+            const exportSaveBtn = document.getElementById('exportSavegameBtn');
+            if (exportSaveBtn) exportSaveBtn.disabled = !(career.rawSavegame && Array.isArray(career.rawSavegame.teams));
+
+            const myTeam = career.teams[career.managedClubName];
+            const emptyBox = document.getElementById('emptyStateBox');
+            const squadTable = document.getElementById('squadTable');
+
+            if (!myTeam) {
+                emptyBox.classList.remove('hidden');
+                squadTable.classList.add('hidden');
+                document.getElementById('squadSummaryDisplay').textContent = "0 · -";
+                document.getElementById('xiSummaryBadge').textContent = "";
+                tacticsSel.disabled = true;
+            } else {
+                emptyBox.classList.add('hidden');
+                squadTable.classList.remove('hidden');
+                tacticsSel.disabled = false;
+                if (myTeam.tactics && !TACTICS.includes(myTeam.tactics)) {
+                    tacticsSel.add(new Option(myTeam.tactics, myTeam.tactics));
+                }
+                tacticsSel.value = myTeam.tactics || "4-4-2";
+
+                const avg = myTeam.players.length
+                    ? (myTeam.players.reduce((s, p) => s + playerRating(p), 0) / myTeam.players.length).toFixed(2)
+                    : "-";
+                document.getElementById('squadSummaryDisplay').textContent = `${myTeam.players.length} · ${avg}/7`;
+                renderSquad(myTeam);
+            }
+
+            renderStandings();
+            renderMarket();
+            renderEvolutionAndHistory();
+        }
+
+        function renderSquad(myTeam) {
+            const xi = myTeam.players.slice(0, 11);
+            const gkXi = xi.filter(p => p.role === "GOALKEEPER").length;
+            const defXi = xi.filter(p => ["DEFENDER", "RIGHT_BACK", "LEFT_BACK"].includes(p.role)).length;
+            const midXi = xi.filter(p => ["MIDFIELDER", "RIGHT_WINGER", "LEFT_WINGER"].includes(p.role)).length;
+            const attXi = xi.filter(p => p.role === "ATTACKER").length;
+            const xiBadge = document.getElementById('xiSummaryBadge');
+            xiBadge.textContent = `XI: ${gkXi} GK · ${defXi} DEF · ${midXi} MID · ${attXi} ATT` + (gkXi === 0 ? `  ${t('warnNoGkXi')}` : "");
+            xiBadge.className = "text-xs px-2 py-1 rounded font-mono " + (gkXi === 0 ? "bg-red-950/60 text-red-300 border border-red-500/40" : "bg-zinc-800 text-gray-300");
+
+            const tbody = document.getElementById('squadTableBody');
+            tbody.innerHTML = '';
+            myTeam.players.forEach((p, idx) => {
+                const rating = playerRating(p).toFixed(1);
+                const price = Math.round(playerPriceK(p) * 0.85);
+                const statsStr = p.role === "GOALKEEPER"
+                    ? `GK Val: ${p.value ?? 20}`
+                    : ['passing', 'shooting', 'heading', 'tackling', 'control', 'speed', 'finishing'].map(k => p.skills?.[k] ?? 0).join(' · ');
+
+                const tr = document.createElement('tr');
+                tr.className = idx < 11 ? "bg-green-950/10" : "";
+                tr.innerHTML = `
+                    <td class="py-2 px-2 font-mono">
+                        <div class="flex items-center gap-1.5">
+                            <div class="flex flex-col leading-none">
+                                <button type="button" class="up-btn text-[9px] text-gray-400 hover:text-white">▲</button>
+                                <button type="button" class="down-btn text-[9px] text-gray-400 hover:text-white">▼</button>
+                            </div>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] ${idx < 11 ? 'bg-green-900/50 text-green-300' : 'bg-zinc-800 text-gray-400'}">${idx + 1} (#${p.number || idx + 1})</span>
+                        </div>
+                    </td>
+                    <td class="py-2 px-2 font-semibold text-white"></td>
+                    <td class="py-2 px-2 text-gray-300">${p.role}</td>
+                    <td class="py-2 px-2 text-center font-mono text-gray-300">${statsStr}</td>
+                    <td class="py-2 px-2 text-center font-bold text-green-400">${rating}</td>
+                    <td class="py-2 px-2 text-right font-mono text-amber-300">${price.toLocaleString()} k€</td>
+                    <td class="py-2 px-2 text-center">
+                        <button class="sell-btn bg-amber-700/80 hover:bg-amber-600 text-white px-2.5 py-1 rounded text-[11px] font-bold">${t('btnSell')}</button>
+                    </td>
+                `;
+                tr.children[1].textContent = `${p.name} (${p.nationality || ''})`;
+                tr.querySelector('.up-btn').addEventListener('click', () => moveSquadPlayer(idx, -1));
+                tr.querySelector('.down-btn').addEventListener('click', () => moveSquadPlayer(idx, 1));
+                tr.querySelector('.sell-btn').addEventListener('click', () => sellPlayer(idx));
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderStandings() {
+            const empty = document.getElementById('standingsEmptyBox');
+            const grid = document.getElementById('standingsGrid');
+            const compName = document.getElementById('standingsCompName');
+
+            if (!career.standings || !Array.isArray(career.standings.rows) || career.standings.rows.length === 0) {
+                empty.classList.remove('hidden');
+                grid.classList.add('hidden');
+                compName.textContent = "";
+                return;
+            }
+
+            empty.classList.add('hidden');
+            grid.classList.remove('hidden');
+            compName.textContent = career.standings.competitionName || "";
+
+            const tbody = document.getElementById('standingsTableBody');
+            tbody.innerHTML = '';
+            career.standings.rows.forEach(r => {
+                const isMe = r.club === career.managedClubName;
+                const tr = document.createElement('tr');
+                tr.className = isMe ? "bg-green-950/40 font-bold" : "";
+                tr.innerHTML = `
+                    <td class="py-2 px-2 font-mono ${r.pos === 1 ? 'text-yellow-400 font-bold' : 'text-gray-400'}">${r.pos === 1 ? '🏆 1' : r.pos}</td>
+                    <td class="py-2 px-2 ${isMe ? 'text-green-400' : 'text-white'}"></td>
+                    <td class="py-2 px-2 text-center text-gray-300">${r.played}</td>
+                    <td class="py-2 px-2 text-center text-gray-300">${r.won}</td>
+                    <td class="py-2 px-2 text-center text-gray-300">${r.drawn}</td>
+                    <td class="py-2 px-2 text-center text-gray-300">${r.lost}</td>
+                    <td class="py-2 px-2 text-center text-gray-400">${r.gf}</td>
+                    <td class="py-2 px-2 text-center text-gray-400">${r.ga}</td>
+                    <td class="py-2 px-2 text-center font-mono ${r.diff >= 0 ? 'text-green-300' : 'text-red-300'}">${r.diff > 0 ? '+' + r.diff : r.diff}</td>
+                    <td class="py-2 px-2 text-center font-black text-white">${r.points}</td>
+                `;
+                tr.children[1].textContent = r.club;
+                tbody.appendChild(tr);
+            });
+
+            const sBody = document.getElementById('scorersTableBody');
+            sBody.innerHTML = '';
+            (career.standings.scorers || []).forEach((s, i) => {
+                const isMe = s.club === career.managedClubName;
+                const tr = document.createElement('tr');
+                tr.className = isMe ? "bg-green-950/30" : "";
+                tr.innerHTML = `
+                    <td class="py-2 px-2 font-mono text-gray-400">${i + 1}</td>
+                    <td class="py-2 px-2 font-semibold ${isMe ? 'text-green-400' : 'text-white'}"></td>
+                    <td class="py-2 px-2 text-gray-400"></td>
+                    <td class="py-2 px-2 text-right font-bold text-amber-400">${s.goals}</td>
+                `;
+                tr.children[1].textContent = s.player;
+                tr.children[2].textContent = s.club;
+                sBody.appendChild(tr);
+            });
+        }
+
+        function renderMarket() {
+            const poolClubsCount = Object.keys(career.marketTeams).length;
+            const freeCount = career.freeAgents.length;
+            document.getElementById('marketPoolInfo').textContent =
+                `${Object.keys(career.teams).length} ${t('optLeagueClubs')} · ${poolClubsCount} ${t('optPoolClubs')} · ${freeCount} ${t('optFreeAgents')}`;
+
+            const tbody = document.getElementById('marketTableBody');
+            tbody.innerHTML = '';
+            const search = (document.getElementById('marketSearch').value || "").trim().toUpperCase();
+            const roleFilter = document.getElementById('marketRoleFilter').value;
+            const sourceFilter = document.getElementById('marketSourceFilter').value;
+
+            const list = [];
+
+            if (sourceFilter === "ALL" || sourceFilter === "LEAGUE") {
+                Object.entries(career.teams).forEach(([clubName, tm]) => {
+                    if (clubName === career.managedClubName) return;
+                    (tm.players || []).forEach((p, idx) => {
+                        if (roleFilter && p.role !== roleFilter) return;
+                        if (search && !p.name.toUpperCase().includes(search) && !clubName.toUpperCase().includes(search)) return;
+                        list.push({ sourceType: 'LEAGUE', label: clubName, clubName, idx, p, rating: playerRating(p), price: playerPriceK(p) });
+                    });
+                });
+            }
+
+            if (sourceFilter === "ALL" || sourceFilter === "POOL") {
+                Object.entries(career.marketTeams).forEach(([clubName, tm]) => {
+                    (tm.players || []).forEach((p, idx) => {
+                        if (roleFilter && p.role !== roleFilter) return;
+                        if (search && !p.name.toUpperCase().includes(search) && !clubName.toUpperCase().includes(search)) return;
+                        list.push({ sourceType: 'POOL', label: `${clubName} [${t('poolTag')}]`, clubName, idx, p, rating: playerRating(p), price: playerPriceK(p) });
+                    });
+                });
+            }
+
+            if (sourceFilter === "ALL" || sourceFilter === "FREE") {
+                career.freeAgents.forEach((p, idx) => {
+                    if (roleFilter && p.role !== roleFilter) return;
+                    if (search && !p.name.toUpperCase().includes(search)) return;
+                    list.push({ sourceType: 'FREE', label: t('freeAgentTag'), clubName: 'FREE', idx, p, rating: playerRating(p), price: playerPriceK(p) });
+                });
+            }
+
+            list.sort((a, b) => b.rating - a.rating);
+            list.slice(0, 150).forEach(item => {
+                const tr = document.createElement('tr');
+                const canAfford = career.budget >= item.price;
+                const badgeClass = item.sourceType === 'FREE'
+                    ? 'text-purple-300'
+                    : item.sourceType === 'POOL'
+                        ? 'text-indigo-300'
+                        : 'text-gray-300';
+
+                tr.innerHTML = `
+                    <td class="py-2 px-2 font-semibold text-white"></td>
+                    <td class="py-2 px-2 ${badgeClass}"></td>
+                    <td class="py-2 px-2 text-gray-400">${item.p.role}</td>
+                    <td class="py-2 px-2 text-center font-bold text-green-400">${item.rating.toFixed(1)}</td>
+                    <td class="py-2 px-2 text-right font-mono text-amber-300">${item.price.toLocaleString()} k€</td>
+                    <td class="py-2 px-2 text-center">
+                        <button class="buy-btn ${canAfford ? 'bg-green-600 hover:bg-green-700' : 'bg-zinc-700 opacity-50 cursor-not-allowed'} text-white px-2.5 py-1 rounded text-[11px] font-bold">${t('btnBuy')}</button>
+                    </td>
+                `;
+                tr.children[0].textContent = `${item.p.name} (${item.p.nationality || ''})`;
+                tr.children[1].textContent = item.label;
+                tr.querySelector('.buy-btn').addEventListener('click', () => buyPlayer(item.sourceType, item.clubName, item.idx));
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderEvolutionAndHistory() {
+            const evoBox = document.getElementById('evolutionLogBox');
+            if (!career.lastEvolution || career.lastEvolution.length === 0) {
+                evoBox.textContent = t('noEvolutionYet');
+            } else {
+                evoBox.innerHTML = '';
+                career.lastEvolution.forEach(line => {
+                    const div = document.createElement('div');
+                    div.textContent = line;
+                    evoBox.appendChild(div);
+                });
+            }
+
+            const histBox = document.getElementById('historyList');
+            if (!career.history || career.history.length === 0) {
+                histBox.textContent = t('noHistory');
+            } else {
+                histBox.innerHTML = '';
+                career.history.forEach(h => {
+                    const div = document.createElement('div');
+                    div.className = "bg-zinc-900/70 border border-zinc-800 rounded-lg p-3 flex flex-wrap justify-between gap-2";
+                    div.innerHTML = `
+                        <div>
+                            <strong class="text-green-400">${t('seasonWord')} ${h.season}</strong> · <strong>${h.competition}</strong> (${h.club})
+                            <div class="text-gray-400 mt-0.5">${t('championLabel')}: ${h.champion} · ${t('topScorerLabel')}: ${h.topScorer}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-white">#${h.position}</div>
+                            <div class="text-amber-400 font-mono">+${h.prize.toLocaleString()} k€</div>
+                        </div>
+                    `;
+                    histBox.appendChild(div);
+                });
+            }
+        }
+
+        function init() {
+            let lang = 'fr';
+            try {
+                const saved = localStorage.getItem(LANG_STORAGE_KEY);
+                if (saved === 'en' || saved === 'fr') lang = saved;
+                else if (navigator.language && !navigator.language.toLowerCase().startsWith('fr')) lang = 'en';
+            } catch (e) {}
+
+            try {
+                const raw = localStorage.getItem(CAREER_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed.teams === 'object') {
+                        career = parsed;
+                        ensureCareerDefaults();
+                    }
+                }
+            } catch (e) {}
+
+            setLanguage(lang);
+        }
+
+        init();
+    </script>
+</body>
+</html>
