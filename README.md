@@ -5,6 +5,8 @@ A standalone, zero-install **bilingual (EN / FR)** browser-based team editor for
 *Un éditeur d'équipes autonome, **bilingue (FR / EN)** et sans installation pour **YSoccer 19**.*
 
 ---
+[CAREER_MANAGER.md](./CAREER_MANAGER.md)
+---
 
 ## English
 
