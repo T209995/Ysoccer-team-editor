@@ -5,6 +5,13 @@ A standalone, zero-install **bilingual (EN / FR)** external career companion for
 *Un compagnon carrière externe, autonome, **bilingue (FR / EN)** et sans installation pour **YSoccer 19**.*
 
 ---
+A venir dans la prochaine version (v1.2) :
+
+**- Ajout d'un système de Promotion / Relégation (D1 / D2 / D3)**
+
+**- Une meilleure ergonomie pour la gestion de l'effectif**
+
+---
 
 *AI Disclosure : AI tools were used to assist with bug fixing (Google Antigravity to be precise)*
 
